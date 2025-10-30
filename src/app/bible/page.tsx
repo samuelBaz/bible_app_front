@@ -7,48 +7,28 @@ import "@fontsource/roboto/300.css";
 import "@fontsource/roboto/400.css";
 import "@fontsource/roboto/500.css";
 import "@fontsource/roboto/700.css";
-import {
-  Box,
-  Grid,
-  IconButton,
-  Slider,
-  TextField,
-  Typography,
-} from "@mui/material";
-import rtfToPlainText from "@/_utils/richTextToPlainText";
+import { Box, Grid, IconButton, TextField, Typography } from "@mui/material";
 import { BibleType } from "@/_types/BibleType";
-import { countWords, splitList } from "@/_utils/splitList";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import HomeIcon from "@mui/icons-material/Home";
-import SettingsIcon from "@mui/icons-material/Settings";
 import LightModeIcon from "@mui/icons-material/LightMode";
-import VerifiedIcon from "@mui/icons-material/Verified";
-import DialogConfig from "@/components/dialog_config";
 import { useRouter } from "next/navigation";
-import dayjs from "dayjs";
+import VersesTimeline from "@/components/verses_timeline/VersesTimeline";
 
 const Bible = () => {
   const [data, setData] = useState<Array<BibleType>>([]);
+  const [verses, setVerses] = useState<Array<BibleType>>([]);
+
   const [dataSplit, setDataSplit] = useState<Array<Array<BibleType>>>([]);
   const [loading, setLoading] = useState(true);
   const [updated, setUpdated] = useState(false);
-  const [page, setPage] = useState(0);
+  const [verse, setVerse] = useState(0);
   const [step, setStep] = useState(2);
   const [bible, setBible] = useState<string | null>(null);
   const [bibleValid, setBibleValid] = useState<string | null>(null);
   const router = useRouter();
 
-  const [openConfig, setOpenConfig] = useState(false);
   const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    if (dataSplit.length === 0) return;
-    const versesSplit = splitList(data, step);
-    setDataSplit(versesSplit);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
 
   useEffect(() => {
     if (bibleValid === null) return;
@@ -58,7 +38,7 @@ const Bible = () => {
 
   const fetchData = async (bible: string) => {
     try {
-      setPage(0);
+      setVerse(0);
       setStep(2);
       setLoading(true);
       const response = await axios.get(
@@ -66,8 +46,7 @@ const Bible = () => {
       );
       setData(response.data);
       if (response.data.length > 0) {
-        const versesSplit = splitList(response.data, step);
-        setDataSplit(versesSplit);
+        setVerses(response.data);
         setLoading(false);
         setUpdated(false);
       }
@@ -78,20 +57,28 @@ const Bible = () => {
     }
   };
 
-  const handlePrevPage = () => {
-    setPage(page => page - 1)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const handlePrevVerse = () => {
+    if (verse === 0) return;
+    setVerse((verse) => verse - 1);
   };
 
-  const handleNextPage = () => {
-    setPage((page) => page + 1);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const handleNextVerse = () => {
+    if (verse === verses.length - 1) return;
+    setVerse((verse) => verse + 1);
   };
 
-  const handleSliderChange = (event: Event, newValue: number | number[]) => {
-    setStep(newValue as number);
-  };
+  const handleToChangeVerse = (verseToFind: number) => {
+    
+    const indexVerse = verses.findIndex(verse => verse.verse == verseToFind)
+    
+    console.log(verseToFind, indexVerse);
+    if(indexVerse) setVerse(indexVerse)
+  }
 
   const resetAll = () => {
-    setPage(0);
+    setVerse(0);
     setData([]);
     setDataSplit([]);
     setLoading(true);
@@ -101,22 +88,17 @@ const Bible = () => {
   };
 
   useEffect(() => {
-    const handleKeyDown = (event: any) => {
-      if (event.key === "4") {
-        handlePrevPage();
-      } else if (event.key === "6") {
-        handleNextPage();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowUp" || event.key === "4") {
+        handlePrevVerse();
+      } else if (event.key === "ArrowDown" || event.key === "6") {
+        handleNextVerse();
       }
     };
 
-    // Agregar el listener de evento al cargar el componente
     window.addEventListener("keydown", handleKeyDown);
-
-    // Limpiar el listener al desmontar el componente
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, []);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handlePrevVerse, handleNextVerse]);
 
   return (
     <Box
@@ -142,37 +124,7 @@ const Bible = () => {
             direction={"row"}
             sx={{ justifyContent: "space-between", alignItems: "center" }}
           >
-            <Grid item xs={3}>
-              <Box
-                sx={{
-                  border: "2px solid #D4AF37",
-                  backgroundColor: "transparent",
-                  zIndex: 1000,
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  padding: "5px",
-                  borderRadius: "15px",
-                  boxShadow: "0 4px 8px rgba(212,175,55,0.3)",
-                  cursor: "pointer",
-                  transition: "all 0.3s ease",
-                  "&:hover": {
-                    transform: "scale(1.05)",
-                    boxShadow: "0 6px 12px rgba(212,175,55,0.4)",
-                    borderColor: "#FFD700",
-                  },
-                }}
-              >
-                <Typography
-                  color={dark ? "white" : "black"}
-                  fontSize={45}
-                  fontWeight="500"
-                >
-                  {`Cbba ${dayjs().format("DD MMM YYYY")}`}
-                  {/* {`Cbba 02 Mar 2025`} */}
-                </Typography>
-              </Box>
-            </Grid>
+            <Grid item xs={3}></Grid>
             <Grid item xs={4}>
               <Box width={"100%"} component="img" src="/rect.svg" alt="Rect" />
             </Grid>
@@ -209,26 +161,21 @@ const Bible = () => {
           </Grid>
         </Grid>
         <Grid container>
-          <Grid item xs={0.5} sx={{display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
+          <Grid
+            item
+            xs={0.5}
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
             <Box
-              height={'50vh'}
-            >
-              <Slider
-                sx={{mt: 1, color: '#D4AF37'}}
-                aria-label="Versos"
-                orientation={'vertical'}
-                defaultValue={step}
-                value={typeof step === 'number' ? step : 0}
-                onChange={handleSliderChange}
-                valueLabelDisplay="auto"
-                shiftStep={30}
-                step={1}
-                marks
-                min={1}
-                max={5}
-              />
-
-            </Box>
+              height={"50vh"}
+              component="img"
+              src="/rect_vert.svg"
+              alt="Rect"
+            />
           </Grid>
           <Grid item xs={11}>
             <Grid
@@ -240,7 +187,14 @@ const Bible = () => {
               height={"87vh"}
               sx={{ overflow: "hidden" }}
             >
-              <Grid item sx={{ overflowY: "auto", height: "94%" }}>
+              <Grid
+                item
+                sx={{
+                  overflowY: "auto",
+                  height: "94%",
+                  scrollbarWidth: "none",
+                }}
+              >
                 {loading ? (
                   <Box
                     sx={{
@@ -272,84 +226,7 @@ const Bible = () => {
                     </Typography>
                   </Box>
                 ) : (
-                  <Box
-                    sx={{
-                      background: dark ? "#000000B3" : "white",
-                      borderRadius: "50px",
-                      padding: 4,
-                      display: "flex",
-                      flexDirection: "column",
-                    }}
-                  >
-                    {dataSplit![page] &&
-                      dataSplit![page].map((verse) => {
-                        return (
-                          <Grid
-                            container
-                            key={verse.verse}
-                            sx={{
-                              display: "flex",
-                              flexDirection: "row",
-                            }}
-                          >
-                            <Grid item xs={1}>
-                              <Typography
-                                color={dark ? "white" : "black"}
-                                fontSize={78}
-                                fontWeight="900"
-                              >
-                                {`${verse.verse}`}
-                              </Typography>
-                            </Grid>
-                            <Grid item xs={11}>
-                              <Typography
-                                color={dark ? "white" : "black"}
-                                fontSize={78}
-                                fontWeight="900"
-                                sx={{
-                                  lineHeight: 1.2,
-                                  cursor: "pointer",
-                                  transition: "all 0.3s ease",
-                                  "&:hover": {
-                                    transform: "translateX(-1%) scale(1.04)",
-                                    boxShadow:
-                                      "0 6px 12px rgba(212,175,55,0.4)",
-                                    border: "4px solid #D4AF37",
-                                    borderRadius: "15px",
-                                  },
-                                }}
-                              >
-                                {rtfToPlainText(verse.text)}
-                              </Typography>
-                            </Grid>
-                          </Grid>
-                        );
-                      })}
-                    <Grid container display={"flex"} justifyContent={"end"}>
-                      <Grid item color={dark ? "white" : "black"}>
-                        <IconButton
-                          aria-label="delete"
-                          size="large"
-                          color="inherit"
-                          disabled={page === 0}
-                          onClick={handlePrevPage}
-                        >
-                          <ArrowBackIcon fontSize="inherit" />
-                        </IconButton>
-                      </Grid>
-                      <Grid item color={dark ? "white" : "black"}>
-                        <IconButton
-                          aria-label="delete"
-                          size="large"
-                          color="inherit"
-                          disabled={page === dataSplit.length - 1}
-                          onClick={handleNextPage}
-                        >
-                          <ArrowForwardIcon fontSize="inherit" />
-                        </IconButton>
-                      </Grid>
-                    </Grid>
-                  </Box>
+                  <VersesTimeline verses={verses} targetId={verse} callbackToChangeVerse={(verse) => handleToChangeVerse(verse)} />
                 )}
               </Grid>
               <Grid
@@ -449,18 +326,19 @@ const Bible = () => {
                   </Box>
                 </Box>
               </Grid>
-              <DialogConfig
-                openConfig={openConfig}
-                step={step}
-                handleSliderChange={handleSliderChange}
-                accionCancelar={() => setOpenConfig(false)}
-                accionCorrecta={() => {}}
-              />
             </Grid>
           </Grid>
-          <Grid item xs={0.5} sx={{display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
+          <Grid
+            item
+            xs={0.5}
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
             <Box
-              height={'50vh'}
+              height={"50vh"}
               component="img"
               src="/rect_vert.svg"
               alt="Rect"
